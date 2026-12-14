@@ -1,0 +1,253 @@
+@import "tailwindcss";
+
+@theme {
+  /* Obsidian & Metallic Champagne Gold Palette (Calibrated to AKZ Official Emblem) */
+  --color-obsidian-black: #09090B;
+  --color-obsidian: #0D0F12;
+  --color-obsidian-elevated: #161920;
+  --color-alabaster: #F6F4F0;
+  --color-alabaster-muted: #EDEAE3;
+  --color-champagne: #D4AF37;
+  --color-champagne-highlight: #E5C158;
+  --color-champagne-hover: #AA7C11;
+  --color-bronze-rich: #AA7C11;
+  --color-emerald-brand: #166534;
+  --color-emerald-brand-hover: #15803D;
+
+  /* Mapped Semantic Tokens for seamless theme propagation */
+  --color-primary: #09090B;
+  --color-primary-container: #0D0F12;
+  --color-on-primary: #FFFFFF;
+  --color-on-primary-container: #B4B7BE;
+  --color-on-primary-fixed: #09090B;
+  --color-on-primary-fixed-variant: #2A2E35;
+  --color-primary-fixed: #E5E0D8;
+  --color-primary-fixed-dim: #D4AF37;
+  --color-inverse-primary: #D4AF37;
+
+  --color-secondary: #5A5D64;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #EFECE5;
+  --color-on-secondary-container: #2A2D34;
+  --color-secondary-fixed: #EFECE5;
+  --color-secondary-fixed-dim: #D7D2C7;
+  --color-on-secondary-fixed: #0D0F12;
+  --color-on-secondary-fixed-variant: #3D4149;
+
+  --color-tertiary: #D4AF37;
+  --color-tertiary-container: #1A1710;
+  --color-on-tertiary: #0D0F12;
+  --color-on-tertiary-container: #D4AF37;
+  --color-tertiary-fixed: #F5E7BC;
+  --color-tertiary-fixed-dim: #D4AF37;
+  --color-on-tertiary-fixed: #1F1704;
+  --color-on-tertiary-fixed-variant: #6B5210;
+
+  --color-surface: #F6F4F0;
+  --color-background: #F6F4F0;
+  --color-surface-bright: #FFFFFF;
+  --color-surface-dim: #C8C4BC;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F1EFEA;
+  --color-surface-container: #EAE6DF;
+  --color-surface-container-high: #E5E0D8;
+  --color-surface-container-highest: #DCD6CC;
+  --color-surface-variant: #E5E0D8;
+  --color-surface-tint: #D4AF37;
+
+  --color-on-surface: #0D0F12;
+  --color-on-background: #0D0F12;
+  --color-on-surface-variant: #5A5D64;
+  --color-inverse-surface: #161920;
+  --color-inverse-on-surface: #F6F4F0;
+
+  --color-outline: #7A7C82;
+  --color-outline-variant: #E5E0D8;
+
+  --color-error: #B91C1C;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FEE2E2;
+  --color-on-error-container: #7F1D1D;
+
+  /* Upgraded Luxury Editorial Typography */
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display-lg: "Cormorant Garamond", Georgia, serif;
+  --font-headline-lg: "Cormorant Garamond", Georgia, serif;
+  --font-headline-md: "Cormorant Garamond", Georgia, serif;
+  --font-headline-sm: "Cormorant Garamond", Georgia, serif;
+  --font-body-lg: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body-md: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body-sm: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-title-md: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-label-caps: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-label-sm: "Plus Jakarta Sans", system-ui, sans-serif;
+
+  --text-display-lg: 3.75rem;
+  --text-display-lg--line-height: 4.15rem;
+  --text-display-lg--letter-spacing: -0.015em;
+
+  --text-headline-lg: 2.5rem;
+  --text-headline-lg--line-height: 2.95rem;
+  --text-headline-lg--letter-spacing: -0.01em;
+
+  --text-headline-md: 1.875rem;
+  --text-headline-md--line-height: 2.3rem;
+  --text-headline-md--letter-spacing: -0.005em;
+
+  --text-headline-sm: 1.45rem;
+  --text-headline-sm--line-height: 1.85rem;
+  --text-headline-sm--letter-spacing: 0.01em;
+
+  --text-title-md: 0.9375rem;
+  --text-title-md--line-height: 1.45rem;
+  --text-title-md--letter-spacing: 0.015em;
+
+  --text-body-lg: 1.0625rem;
+  --text-body-lg--line-height: 1.75rem;
+
+  --text-body-md: 0.9375rem;
+  --text-body-md--line-height: 1.55rem;
+
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.3rem;
+
+  --text-label-caps: 0.6875rem;
+  --text-label-caps--line-height: 1rem;
+  --text-label-caps--letter-spacing: 0.16em;
+
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--letter-spacing: 0.03em;
+
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2.5rem;
+  --spacing-space-2xl: 4rem;
+  --spacing-space-3xl: 5.5rem;
+  --spacing-gutter: 1.5rem;
+  --spacing-gutter-desktop: 2rem;
+  --spacing-margin: 1.25rem;
+  --spacing-margin-tablet: 2.5rem;
+  --spacing-margin-desktop: 4rem;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #F6F4F0;
+    color: #0D0F12;
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+
+  body {
+    overscroll-behavior: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid #D4AF37;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes akz-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-akz-float {
+  animation: akz-float 3s ease-in-out infinite;
+}
+
+.group:hover .animate-akz-float,
+.group:focus-within .animate-akz-float,
+.animate-akz-float.is-dragging {
+  animation-play-state: paused;
+}
+
+@keyframes akz-modal-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes akz-bar-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-akz-modal-enter {
+  animation: akz-modal-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-akz-bar-1500 {
+  transform-origin: left center;
+  animation: akz-bar-fill 1.5s linear forwards;
+}
+
+.animate-akz-bar-1000 {
+  transform-origin: left center;
+  animation: akz-bar-fill 1s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  user-select: none;
+}
+
+.material-symbols-filled {
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F6F4F0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C9C3B8;
+  border-radius: 9999px;
+}

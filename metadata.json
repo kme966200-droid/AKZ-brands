@@ -1,0 +1,6 @@
+{
+  "name": "AKZ Perfumes & Attars | Swat Valley",
+  "description": "Artisanal fragrances, extraits de parfum, and pure alcohol-free attars crafted in Swat Valley, Pakistan with Cash on Delivery and WhatsApp ordering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
