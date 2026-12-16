@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BRAND_LOGO_URL } from '../data/products';
 import { CustomerAccount } from '../types';
 import {
@@ -65,24 +65,45 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
   const [address, setAddress] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
+  const [duplicateAccountDetected, setDuplicateAccountDetected] = useState(false);
+
+  const formBodyRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
     setError(null);
+    setDuplicateAccountDetected(false);
+    setSubmitting(false);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !submitting) {
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, submitting, onClose]);
+  }, [isOpen, submitting]);
+
+  useEffect(() => {
+    if (error && formBodyRef.current) {
+      formBodyRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [error]);
 
   if (!isOpen) return null;
 
   const handleTabChange = (tab: CustomerAuthTab) => {
     setActiveTab(tab);
     setError(null);
+    setDuplicateAccountDetected(false);
+    if (formBodyRef.current) {
+      formBodyRef.current.scrollTo({ top: 0, behavior: 'auto' });
+    }
   };
 
   const handleSignInSubmit = async (e: React.FormEvent) => {
@@ -129,6 +150,8 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
       cityPreset === 'Other City' ? customCity.trim() : cityPreset;
     const cleanAddress = address.trim();
 
+    setDuplicateAccountDetected(false);
+
     if (cleanName.length < 2) {
       setError('Please enter your full name.');
       return;
@@ -145,8 +168,8 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
       setError('Please enter your city or town.');
       return;
     }
-    if (cleanAddress.length < 5) {
-      setError('Please enter your delivery address and nearby landmark.');
+    if (cleanAddress.length < 3) {
+      setError('Please enter your delivery address or area.');
       return;
     }
     if (registerPassword.length < 6) {
@@ -164,14 +187,22 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
         address: cleanAddress,
         password: registerPassword,
       });
+      setLoginIdentifier(cleanEmail);
       setRegisterPassword('');
       onSuccess({ token: res.token, customer: res.customer });
     } catch (err) {
-      setError(
+      const msg =
         err instanceof Error
           ? err.message
-          : 'Could not create your account. Please try again.'
-      );
+          : 'Could not create your account. Please try again.';
+      const status =
+        err && typeof err === 'object' && 'status' in err
+          ? Number((err as { status?: unknown }).status)
+          : 0;
+      if (status === 409 || /already exists/i.test(msg)) {
+        setDuplicateAccountDetected(true);
+      }
+      setError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -280,16 +311,36 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <div className="p-6 max-h-[72vh] overflow-y-auto space-y-4">
+        <div
+          ref={formBodyRef}
+          className="p-6 max-h-[72vh] overflow-y-auto space-y-4"
+        >
           {error && (
             <div
               role="alert"
-              className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-400/35 text-red-200 text-[13px] flex items-start gap-2.5"
+              className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-400/35 text-red-200 text-[13px] space-y-2"
             >
-              <span className="material-symbols-outlined text-[18px] text-red-300 shrink-0 mt-0.5">
-                error
-              </span>
-              <span>{error}</span>
+              <div className="flex items-start gap-2.5">
+                <span className="material-symbols-outlined text-[18px] text-red-300 shrink-0 mt-0.5">
+                  error
+                </span>
+                <span>{error}</span>
+              </div>
+              {duplicateAccountDetected && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginIdentifier(email.trim() || phone.trim());
+                    handleTabChange('signin');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D4AF37] text-[#09090B] text-[11px] font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  <span>Sign In with This Account Instead</span>
+                  <span className="material-symbols-outlined text-[14px]">
+                    arrow_forward
+                  </span>
+                </button>
+              )}
             </div>
           )}
 
@@ -525,6 +576,12 @@ export const CustomerAuthModal: React.FC<CustomerAuthModalProps> = ({
                   </button>
                 </div>
               </div>
+
+              {error && (
+                <p className="text-[12px] text-red-300 font-medium px-1">
+                  {error}
+                </p>
+              )}
 
               <button
                 type="submit"

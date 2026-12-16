@@ -57,13 +57,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
   useEffect(() => {
     if (!currentCustomer) return;
-    setFullName((prev) => prev || currentCustomer.fullName);
-    setPhone((prev) => prev || formatPakPhoneInput(currentCustomer.phone));
-    setAddress((prev) => prev || currentCustomer.address);
+    setFullName(currentCustomer.fullName);
+    setPhone(formatPakPhoneInput(currentCustomer.phone));
+    setAddress(currentCustomer.address);
     if (currentCustomer.city) {
       setZoneId(inferDeliveryZoneFromCity(currentCustomer.city));
     }
-  }, [currentCustomer]);
+  }, [currentCustomer?.id]);
   const [whatsappUrl, setWhatsappUrl] = useState('');
   const [whatsappMessage, setWhatsappMessage] = useState('');
   const [copiedMsg, setCopiedMsg] = useState(false);

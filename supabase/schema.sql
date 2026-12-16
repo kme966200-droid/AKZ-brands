@@ -447,6 +447,10 @@ begin
 
   v_method := case when p_order->>'method' = 'WhatsApp' then 'WhatsApp' else 'COD' end;
 
+  if exists (select 1 from public.orders o where o.order_id = v_order_id) then
+    return jsonb_build_object('ok', true, 'order_id', v_order_id, 'existed', true);
+  end if;
+
   insert into public.orders (
     order_id, customer_id, customer_name, phone, customer_email,
     send_email_receipt, zone, address, subtotal, delivery_fee,
@@ -471,10 +475,7 @@ begin
     v_method,
     'Pending',
     coalesce((p_order->>'created_at')::timestamptz, now())
-  )
-  on conflict (order_id) do nothing;
-
-  delete from public.order_items where order_id = v_order_id;
+  );
 
   for v_item in select * from jsonb_array_elements(p_order->'items')
   loop

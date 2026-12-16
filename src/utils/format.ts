@@ -29,7 +29,13 @@ export function formatPKR(amount: number): string {
  * Formats a Pakistani mobile number into 03XX-XXXXXXX as the user types.
  */
 export function formatPakPhoneInput(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 11);
+  let digits = (raw || '').replace(/\D/g, '');
+  if (digits.startsWith('0092') && digits.length > 4) {
+    digits = `0${digits.slice(4)}`;
+  } else if (digits.startsWith('923') && digits.length > 3) {
+    digits = `0${digits.slice(2)}`;
+  }
+  digits = digits.slice(0, 11);
   if (digits.length <= 4) {
     return digits;
   }
@@ -37,14 +43,16 @@ export function formatPakPhoneInput(raw: string): string {
 }
 
 export function isValidPakPhone(formatted: string): boolean {
-  const digits = formatted.replace(/\D/g, '');
+  const digits = normalizePhoneDigits(formatted);
   return /^03\d{9}$/.test(digits);
 }
 
 export function normalizePhoneDigits(raw: string): string {
   let digits = (raw || '').replace(/\D/g, '');
   if (!digits) return '';
-  if (digits.startsWith('00')) {
+  if (digits.startsWith('0092') && digits.length >= 13) {
+    digits = `0${digits.slice(4)}`;
+  } else if (digits.startsWith('00')) {
     digits = digits.slice(2);
   }
   if (digits.startsWith('92') && digits.length === 12) {

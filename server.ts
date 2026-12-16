@@ -684,9 +684,31 @@ const DEFAULT_PRODUCTS: Record<string, unknown>[] = [
   },
 ];
 
-// Server signing secret: reads env var with a cryptographic runtime fallback
-const SESSION_SECRET =
-  process.env.ADMIN_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+// Server signing secret: reads env var or persisted data/.session-secret fallback
+const SESSION_SECRET_PATH = path.resolve(DATA_DIR, '.session-secret');
+function loadOrCreateSessionSecret(): string {
+  const fromEnv = (process.env.ADMIN_SESSION_SECRET || '').trim();
+  if (fromEnv) return fromEnv;
+  try {
+    if (fs.existsSync(SESSION_SECRET_PATH)) {
+      const existing = fs.readFileSync(SESSION_SECRET_PATH, 'utf8').trim();
+      if (existing.length >= 32) return existing;
+    }
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(SESSION_SECRET_PATH, generated, {
+      encoding: 'utf8',
+      mode: 0o600,
+    });
+    return generated;
+  } catch {
+    return crypto.randomBytes(32).toString('hex');
+  }
+}
+
+const SESSION_SECRET = loadOrCreateSessionSecret();
 const CUSTOMER_SESSION_SECRET = crypto
   .createHmac('sha256', SESSION_SECRET)
   .update('akz-customer-session-domain-v1')
@@ -695,6 +717,7 @@ const CUSTOMER_SESSION_SECRET = crypto
 // Active server-side registries
 const activeSessions = new Map<string, SessionPayload>();
 const activeCustomerSessions = new Map<string, CustomerSessionPayload>();
+const revokedCustomerTokenIds = new Set<string>();
 const failedLoginTracker = new Map<string, LockoutTrackerEntry>();
 const failedCustomerLoginTracker = new Map<string, LockoutTrackerEntry>();
 const pendingTwoFactorChallenges = new Map<string, PendingTwoFactorChallenge>();
@@ -1552,7 +1575,9 @@ function writeStoreDb(db: StoreDatabase): void {
 function normalizeCustomerPhoneDigits(raw: string): string {
   let digits = (raw || '').replace(/\D/g, '');
   if (!digits) return '';
-  if (digits.startsWith('00')) {
+  if (digits.startsWith('0092') && digits.length >= 13) {
+    digits = `0${digits.slice(4)}`;
+  } else if (digits.startsWith('00')) {
     digits = digits.slice(2);
   }
   if (digits.startsWith('92') && digits.length === 12) {
@@ -1700,13 +1725,10 @@ function verifyCustomerBearerToken(
       !payload.customerId ||
       payload.role !== 'customer' ||
       !payload.exp ||
-      Date.now() > payload.exp
+      Date.now() > payload.exp ||
+      revokedCustomerTokenIds.has(payload.jti)
     ) {
       if (payload?.jti) activeCustomerSessions.delete(payload.jti);
-      return null;
-    }
-    const stored = activeCustomerSessions.get(payload.jti);
-    if (!stored || stored.exp !== payload.exp || stored.customerId !== payload.customerId) {
       return null;
     }
     return payload;
@@ -3132,11 +3154,11 @@ async function startServer(): Promise<void> {
     const supaCustomers = isSupabaseWriteConfigured()
       ? await fetchCustomersFromSupabase()
       : null;
-    const customers =
-      supaCustomers && supaCustomers.length > 0
-        ? supaCustomers
-        : readCustomersAuthDb();
-    const matched = customers.find((c) => c.id === session.customerId);
+    const localCustomers = readCustomersAuthDb();
+    const mergedCustomersMap = new Map<string, CustomerAuthRecord>();
+    for (const c of localCustomers) mergedCustomersMap.set(c.id, c);
+    for (const c of supaCustomers || []) mergedCustomersMap.set(c.id, c);
+    const matched = mergedCustomersMap.get(session.customerId) || null;
     if (!matched) {
       activeCustomerSessions.delete(session.jti);
       res.json({ authenticated: false });
@@ -3146,9 +3168,19 @@ async function startServer(): Promise<void> {
     const supaOrders = isSupabaseWriteConfigured()
       ? await fetchOrdersFromSupabase()
       : null;
+    const mergedOrdersMap = new Map<string, Record<string, unknown>>();
+    for (const o of db.orders) {
+      if (typeof o.orderId === 'string') mergedOrdersMap.set(o.orderId, o);
+    }
+    for (const o of supaOrders || []) {
+      if (typeof o.orderId === 'string') mergedOrdersMap.set(o.orderId, o);
+    }
     res.json({
       authenticated: true,
-      customer: sanitizeCustomerRecord(matched, supaOrders ?? db.orders),
+      customer: sanitizeCustomerRecord(
+        matched,
+        Array.from(mergedOrdersMap.values())
+      ),
     });
   });
 
@@ -3156,6 +3188,7 @@ async function startServer(): Promise<void> {
     const session = verifyCustomerBearerToken(req.headers.authorization);
     if (session) {
       activeCustomerSessions.delete(session.jti);
+      revokedCustomerTokenIds.add(session.jti);
     }
     res.json({ ok: true });
   });

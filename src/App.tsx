@@ -92,11 +92,14 @@ import {
   submitCustomerOrder,
   SupabaseSyncStatus,
   syncAdminDataToSupabase,
+  verifyCustomerSession,
 } from './utils/storeApi';
 
 const CART_STORAGE_KEY = 'akz_swat_cart_v1';
 const ORDERS_STORAGE_KEY = 'akz_swat_orders_v1';
 const CUSTOMERS_STORAGE_KEY = 'akz_customers';
+const CUSTOMER_TOKEN_STORAGE_KEY = 'akz_customer_token';
+const CURRENT_CUSTOMER_STORAGE_KEY = 'akz_current_customer';
 const PRODUCTS_STORAGE_KEY = 'akz_perfumes_v3_variants';
 const LEGACY_PRODUCTS_STORAGE_KEY = 'akz_swat_products_v1';
 const CATEGORIES_STORAGE_KEY = 'akz_swat_categories_v1';
@@ -105,6 +108,26 @@ const WEBSITE_IMAGES_STORAGE_KEY = 'akz_swat_website_images_v1';
 const OUR_STORY_STORAGE_KEY = 'akz_our_story';
 const LEGACY_OUR_STORY_STORAGE_KEY = 'akz_our_story_v1';
 const REVIEWS_STORAGE_KEY = 'akz_swat_reviews_v1';
+
+function loadInitialCustomerToken(): string | null {
+  try {
+    const raw = localStorage.getItem(CUSTOMER_TOKEN_STORAGE_KEY);
+    return raw && raw.trim() ? raw.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadInitialCurrentCustomer(): CustomerAccount | null {
+  try {
+    const raw = localStorage.getItem(CURRENT_CUSTOMER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    return sanitizeCustomerForStorage(parsed);
+  } catch {
+    return null;
+  }
+}
 
 type PendingCustomerAction =
   | {
@@ -558,8 +581,10 @@ export default function App() {
     loadInitialCustomers
   );
   const [currentCustomer, setCurrentCustomer] =
-    useState<CustomerAccount | null>(null);
-  const [customerToken, setCustomerToken] = useState<string | null>(null);
+    useState<CustomerAccount | null>(loadInitialCurrentCustomer);
+  const [customerToken, setCustomerToken] = useState<string | null>(
+    loadInitialCustomerToken
+  );
   const [customerAuthModalOpen, setCustomerAuthModalOpen] = useState(false);
   const [pendingCustomerAction, setPendingCustomerAction] =
     useState<PendingCustomerAction | null>(null);
@@ -643,6 +668,32 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  // Revalidate saved customer session token on startup so signed-in customers stay logged in across refreshes
+  useEffect(() => {
+    if (!customerToken) return;
+    let cancelled = false;
+    verifyCustomerSession(customerToken)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.authenticated && res.customer) {
+          const clean = sanitizeCustomerForStorage(res.customer);
+          if (clean) {
+            setCurrentCustomer(clean);
+            upsertSanitizedCustomer(clean);
+          }
+        } else if (res.authenticated === false) {
+          setCustomerToken(null);
+          setCurrentCustomer(null);
+        }
+      })
+      .catch(() => {
+        // Keep cached customer session if server is momentarily unreachable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [customerToken]);
 
   // Load full customer orders, all brand reviews (including hidden), 2FA status & security logs exclusively when authenticated as the single owner
   useEffect(() => {
@@ -877,6 +928,24 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [customers]);
+
+  // Persist active customer token & sanitized profile across page reloads
+  useEffect(() => {
+    try {
+      if (customerToken && currentCustomer) {
+        localStorage.setItem(CUSTOMER_TOKEN_STORAGE_KEY, customerToken);
+        localStorage.setItem(
+          CURRENT_CUSTOMER_STORAGE_KEY,
+          JSON.stringify(currentCustomer)
+        );
+      } else {
+        localStorage.removeItem(CUSTOMER_TOKEN_STORAGE_KEY);
+        localStorage.removeItem(CURRENT_CUSTOMER_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [customerToken, currentCustomer]);
 
   // Auto-dismiss toast
   useEffect(() => {
@@ -1215,8 +1284,23 @@ export default function App() {
     setPendingCustomerAction(null);
 
     if (!action) {
+      if (cart.length > 0 && route.page !== 'checkout') {
+        navigateTo('#/checkout');
+        setToastState({
+          message: `Welcome, ${customer.fullName}! Your bag is ready for checkout.`,
+          showViewBag: true,
+        });
+        return;
+      }
+      if (
+        route.page !== 'shop' &&
+        route.page !== 'product' &&
+        route.page !== 'checkout'
+      ) {
+        navigateTo('#/shop');
+      }
       setToastState({
-        message: `Welcome, ${customer.fullName}!`,
+        message: `Welcome, ${customer.fullName}! You can now add fragrances and order.`,
         showViewBag: cart.length > 0,
       });
       return;
@@ -1229,10 +1313,19 @@ export default function App() {
         action.quantity,
         `Welcome, ${customer.fullName}!`
       );
+      setIsCartOpen(true);
       return;
     }
 
     if (action.type === 'checkout') {
+      if (cart.length === 0) {
+        setToastState({
+          message: `Welcome, ${customer.fullName}! Browse the collection to add a fragrance.`,
+          showViewBag: false,
+        });
+        navigateTo('#/shop');
+        return;
+      }
       setToastState({
         message: `Welcome, ${customer.fullName}! Shipping details pre-filled.`,
         showViewBag: false,
